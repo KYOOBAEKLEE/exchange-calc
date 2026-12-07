@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>환율 계산기 — 달러·엔화·유로 환전 금액 (환율 우대 적용)</title>
+<meta name="description" content="달러·엔화·유로·위안·베트남 동 등 19개 통화를 원화로, 원화를 외화로 바꿔 줍니다. 오늘 환율에 은행 현찰·송금 스프레드와 환율 우대율(50%·80%·90%)을 넣어 실제로 내는 원화와 아끼는 금액까지 계산합니다.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/exchange-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="환율 계산기 — 환율 우대까지 넣은 실제 환전 금액">
+<meta property="og:description" content="달러·엔화·유로 등 19개 통화 원화 환산, 현찰 살 때·송금 보낼 때 스프레드와 우대율 적용.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/exchange-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.05rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:7px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; }
+  td { font-variant-numeric:tabular-nums; }
+  .sub { color:#59636e; font-size:.88rem; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+  .big { font-size:1.7rem; font-weight:700; color:var(--c); font-variant-numeric:tabular-nums; word-break:keep-all; }
+  .save { color:var(--ok); font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chips button { font-size:.9rem; padding:5px 10px; border:1px solid #d0d7de; border-radius:16px; background:#fff; cursor:pointer; }
+  .tbl td:nth-child(n+2), .tbl th:nth-child(n+2) { text-align:right; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>환율 계산기 (환율 우대 적용)</h1>
+<p class="sub">외화를 원화로, 원화를 외화로 바꿔 줍니다. 오늘 환율만 보여주는 데서 끝나지 않고, 은행 창구에서 실제로 쓰는 <b>현찰 살 때·송금 보낼 때 환율</b>과 <b>환율 우대율</b>까지 넣어 내가 내는 원화와 우대로 아끼는 금액을 계산합니다.</p>
+
+<section class="card" aria-label="환율 계산">
+  <div class="row">
+    <div><label for="amt">금액</label><input id="amt" type="text" inputmode="decimal" value="1,000"></div>
+    <div><label for="cur">통화</label><select id="cur"></select></div>
+  </div>
+  <label for="dir">계산 방향</label>
+  <select id="dir"><option value="fx">외화 → 원화 (이만큼 외화가 필요)</option><option value="krw">원화 → 외화 (이만큼 원화로 바꾸면)</option></select>
+  <div class="row">
+    <div><label for="kind">거래 종류</label><select id="kind"><option value="0">현찰 살 때(환전)</option><option value="1">현찰 팔 때(남은 외화)</option><option value="2">송금 보낼 때</option><option value="3">송금 받을 때</option></select></div>
+    <div><label for="pref">환율 우대(%)</label><input id="pref" type="text" inputmode="numeric" value="0"></div>
+  </div>
+  <div class="chips" aria-label="우대율 빠른 선택"><button type="button" data-p="0">우대 없음</button><button type="button" data-p="50">50%</button><button type="button" data-p="80">80%</button><button type="button" data-p="90">90%</button><button type="button" data-p="100">100%</button></div>
+  <div class="row">
+    <div><label for="base">매매기준율(원)</label><input id="base" type="text" inputmode="decimal"></div>
+    <div><label for="spr">스프레드(%)</label><input id="spr" type="text" inputmode="decimal"></div>
+  </div>
+  <p class="sub" id="status">기준 환율: 2026-12-07 21:02 하나은행 매매기준율(오늘 환율 불러오는 중)</p>
+  <div id="out" aria-live="polite"></div>
+</section>
+
+<section class="card" aria-label="주요 통화 환율">
+  <b>주요 통화 오늘 환율</b> <span class="sub">(우대 없음, 스프레드는 하나은행 고시 비율)</span>
+  <table class="tbl" id="tbl"></table>
+</section>
+
+<article>
+<h2>환율 계산기 쓰는 법</h2>
+<p>금액과 통화를 고르면 바로 원화 금액이 나옵니다. 여행 가기 전 환전이라면 거래 종류를 <b>현찰 살 때</b>로, 유학·해외 결제 송금이라면 <b>송금 보낼 때</b>로 두세요. 은행 앱이나 환전 쿠폰에 적힌 우대율(예: 달러 90%)을 넣으면 그만큼 싸진 환율로 다시 계산합니다. 매매기준율은 페이지를 열 때 그날의 국제 환율로 자동으로 채워지고, 은행 앱에서 본 매매기준율이 있으면 그 숫자로 바꿔 넣어도 됩니다.</p>
+
+<h2>매매기준율·스프레드·환율 우대란?</h2>
+<p><b>매매기준율</b>은 은행이 외화를 사고팔 때 기준으로 삼는 환율이고, 뉴스에 나오는 "오늘 원·달러 환율"도 이 값에 가깝습니다. 하지만 창구에서 외화를 살 때는 기준율보다 비싸게, 팔 때는 싸게 계산합니다. 이 차이를 비율로 나타낸 것이 <b>스프레드</b>입니다. 하나은행 고시 기준 달러·엔화 현찰은 1.75%, 유로 1.99%, 위안 5%, 베트남 동 11.8%이고, 송금은 대부분 1% 안팎입니다. 현금을 들여오고 보관하는 비용이 드는 현찰이 송금보다, 거래량이 적은 통화가 달러보다 스프레드가 큽니다.</p>
+<p><b>환율 우대</b>는 이 스프레드를 깎아 주는 할인입니다. 우대 90%라면 스프레드의 90%를 빼 주므로, 달러 현찰 스프레드 1.75%가 0.175%로 줄어듭니다. 계산식은 다음과 같습니다.</p>
+<p style="background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:10px 12px">적용 환율 = 매매기준율 × (1 ± 스프레드 × (1 − 우대율))<br><span class="sub">살 때·보낼 때는 +, 팔 때·받을 때는 −. 은행 고시처럼 소수 둘째 자리로 반올림하고, 원화 금액은 1원 단위로 반올림합니다.</span></p>
+
+<h2>계산 예시 (2026-12-07 하나은행 매매기준율 기준)</h2>
+<h3>예시 1. 1,000달러 현찰 환전</h3>
+<p>매매기준율 1,314.10원 × (1 + 1.75%) = 1,337.10원 → <b>1,337,100원</b>. 우대 90%를 받으면 1,314.10 × (1 + 1.75% × 0.1) = 1,316.40원 → <b>1,316,400원</b>으로 20,700원을 아낍니다.</p>
+<h3>예시 2. 일본 여행 10만 엔, 우대 80%</h3>
+<p>엔화는 100엔 단위로 고시합니다. 819.49 × (1 + 1.75% × 0.2) = 100엔당 822.36원 → 100,000 ÷ 100 × 822.36 = <b>822,360원</b>. 우대 없이 바꾸면 833.83원으로 약 11,500원을 더 냅니다.</p>
+<h3>예시 3. 베트남 500만 동</h3>
+<p>동도 100동 단위입니다. 스프레드가 11.8%로 커서 우대 없이 사면 100동당 5.66원 → <b>283,000원</b>, 우대 50%면 5.36원 → <b>268,000원</b>입니다. 그래서 베트남·필리핀처럼 스프레드가 큰 나라는 국내에서 달러로 바꿔 가 현지에서 다시 바꾸는 방법도 많이 비교합니다.</p>
+<h3>예시 4. 유학비 3,000달러 송금</h3>
+<p>송금 보낼 때 환율은 1,314.10 × (1 + 0.974%) = 1,326.90원 → <b>3,980,700원</b>. 현찰보다 스프레드가 작아 같은 달러라도 약 3만 원 덜 듭니다. 다만 송금은 은행별 송금 수수료와 중개·수취 은행 수수료가 따로 붙으니 그 금액을 더해서 비교하세요.</p>
+
+<h2>통화별 스프레드 (하나은행 2026-12-07 고시)</h2>
+<table class="tbl">
+<tr><th>통화</th><th>현찰 살 때</th><th>현찰 팔 때</th><th>송금</th></tr>
+<tr><td>미국 달러 USD</td><td>1.75%</td><td>1.75%</td><td>0.97%</td></tr>
+<tr><td>일본 엔 JPY</td><td>1.75%</td><td>1.75%</td><td>0.98%</td></tr>
+<tr><td>유로 EUR</td><td>1.99%</td><td>1.99%</td><td>1.00%</td></tr>
+<tr><td>중국 위안 CNY</td><td>5.00%</td><td>5.00%</td><td>1.00%</td></tr>
+<tr><td>베트남 동 VND</td><td>11.80%</td><td>11.80%</td><td>0.99%</td></tr>
+<tr><td>태국 바트 THB</td><td>5.00%</td><td>6.00%</td><td>0.98%</td></tr>
+<tr><td>대만 달러 TWD</td><td>13.10%</td><td>10.00%</td><td>1.08%</td></tr>
+<tr><td>필리핀 페소 PHP</td><td>10.00%</td><td>8.20%</td><td>0.98%</td></tr>
+<tr><td>홍콩·싱가포르·호주·영국·캐나다 달러 등</td><td>1.97~1.99%</td><td>1.97~1.99%</td><td>약 1.00%</td></tr>
+</table>
+<p class="sub">은행마다, 날마다 스프레드가 조금씩 다릅니다. 거래하는 은행의 고시 환율표에서 (현찰 살 때 ÷ 매매기준율 − 1)을 계산해 위 스프레드 칸에 넣으면 그 은행 기준으로 계산됩니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>계산기 환율과 은행 앱 환율이 조금 다릅니다.</h3>
+<p>페이지가 자동으로 불러오는 값은 국제 외환시장의 하루 한 번 갱신되는 환율이라, 은행이 하루에도 여러 번 고시하는 매매기준율과 0.1~0.5% 정도 차이가 날 수 있습니다. 정확한 금액이 필요하면 은행 앱의 매매기준율을 그대로 입력하세요.</p>
+<h3>환율 우대 90%면 수수료가 90% 없어지나요?</h3>
+<p>스프레드(환전 마진)의 90%가 빠진다는 뜻입니다. 매매기준율 자체가 싸지는 것은 아니고, 송금이라면 건당 송금 수수료는 별도입니다.</p>
+<h3>엔화 환율은 왜 100엔 기준인가요?</h3>
+<p>1엔이 8원 남짓이라 소수점이 길어져 은행이 100엔 단위로 고시합니다. 베트남 동·인도네시아 루피아도 100 단위입니다. 이 계산기는 금액을 그대로 넣으면 단위를 알아서 맞춥니다.</p>
+<h3>남은 외화를 다시 원화로 바꾸면 얼마나 받나요?</h3>
+<p>거래 종류를 <b>현찰 팔 때</b>로 바꾸세요. 팔 때는 기준율보다 낮은 환율이 적용돼, 같은 날 사고팔면 달러 기준 약 3.5%를 잃습니다. 동전은 은행에서 지폐의 절반 정도 값으로 받거나 받지 않는 경우가 많습니다.</p>
+<h3>원화 → 외화 결과는 왜 소수점 아래가 잘리나요?</h3>
+<p>은행은 원화로 살 수 있는 외화를 보통 센트(0.01) 단위까지만 줍니다. 실제 창구에서는 지폐 단위로만 내주므로 남는 금액은 원화로 돌려받습니다.</p>
+
+<div class="src">
+  <b>기준과 출처</b> (확인일 2026-12-08)<br>
+  · 오늘 환율: <a href="https://www.exchangerate-api.com" rel="nofollow">Rates By Exchange Rate API</a>(하루 1회 갱신 국제 환율). 불러오지 못하면 아래 하나은행 매매기준율로 계산합니다.<br>
+  · 매매기준율·스프레드 기본값: 하나은행 현재환율 2026-12-07 21:02 고시(600회차) — <a href="https://www.kebhana.com/cms/rate/index.do?contentUrl=/cms/rate/wpfxd651_01i.do" rel="nofollow">하나은행 환율 조회</a><br>
+  · 환율 우대 = 스프레드 할인 방식 — <a href="https://biz.kebhana.com/cont/customer/customer07/customer072/customer0721/1521767_159365.jsp" rel="nofollow">하나은행 환율(Spread)우대 안내</a><br>
+  · 계산 검증: 공식대로 계산한 현찰·송금 환율을 하나은행 고시값 36개와 대조(차이 0.02원 이내), 본문 예시 4개 일치(<a href="fx.js">fx.js</a> 자체검사).
+</div>
+</article>
+
+<footer>
+  이 계산기는 참고용입니다. 실제 환전·송금 금액은 거래 시점의 은행 고시 환율, 우대 조건, 송금 수수료에 따라 달라집니다. 입력한 값은 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/exchange-calc.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="fx.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+function num(id) { var v = parseFloat(String($(id).value).replace(/,/g, '')); return isFinite(v) ? v : NaN; }
+function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
+function fx(n, c) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + ' ' + c[0]; }
+function rate(n) { return n.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+var BASE = CUR.map(function (c) { return c[3]; }), live = false;
+function cur() { return CUR[+$('cur').value]; }
+function fillPreset() { var i = +$('cur').value; $('base').value = rate(BASE[i]); $('spr').value = spreadOf(CUR[i], +$('kind').value); }
+function calc() {
+  var c = cur(), k = +$('kind').value, amt = num('amt'), base = num('base'), spr = num('spr'), pref = Math.min(100, Math.max(0, num('pref') || 0));
+  if (!(amt > 0) || !(base > 0) || !(spr >= 0)) { $('out').innerHTML = '<p class="sub">금액·매매기준율·스프레드를 숫자로 넣어 주세요.</p>'; return; }
+  var r = applied(base, spr, pref, k), r0 = applied(base, spr, 0, k), unit = c[2] > 1 ? c[2] + ' ' + c[0] + '당 ' : '1 ' + c[0] + '당 ', h = '';
+  var pay = k === 0 || k === 2;
+  if ($('dir').value === 'fx') {
+    var w = toKrw(amt, r, c[2]), w0 = toKrw(amt, r0, c[2]), wb = toKrw(amt, base, c[2]);
+    h += '<p style="margin:12px 0 0">' + fx(amt, c) + (pay ? ' 사는 데 필요한 원화' : ' 팔면 받는 원화') + '</p><div class="big">' + won(w) + '</div>';
+    h += '<table><tr><td>적용 환율 (' + KIND[k] + (pref ? ', 우대 ' + pref + '%' : '') + ')</td><td>' + unit + rate(r) + '원</td></tr>';
+    h += '<tr><td>매매기준율로 환산</td><td>' + won(wb) + '</td></tr>';
+    h += '<tr><td>은행 마진(기준율 대비)</td><td>' + won(Math.abs(w - wb)) + '</td></tr>';
+    if (pref) h += '<tr><td>우대 없을 때</td><td>' + won(w0) + '</td></tr><tr><td>우대로 아끼는 금액</td><td class="save">' + won(Math.abs(w0 - w)) + '</td></tr>';
+  } else {
+    var f = toFx(amt, r, c[2]), f0 = toFx(amt, r0, c[2]);
+    h += '<p style="margin:12px 0 0">' + won(amt) + (pay ? '으로 살 수 있는 외화' : '을 받으려면 팔아야 하는 외화(근사)') + '</p><div class="big">' + fx(f, c) + '</div>';
+    h += '<table><tr><td>적용 환율 (' + KIND[k] + (pref ? ', 우대 ' + pref + '%' : '') + ')</td><td>' + unit + rate(r) + '원</td></tr>';
+    h += '<tr><td>매매기준율로 환산</td><td>' + fx(toFx(amt, base, c[2]), c) + '</td></tr>';
+    if (pref) h += '<tr><td>우대 없을 때</td><td>' + fx(f0, c) + '</td></tr>';
+  }
+  $('out').innerHTML = h + '</table>';
+}
+function table() {
+  $('tbl').innerHTML = '<tr><th>통화</th><th>매매기준율</th><th>현찰 살 때</th><th>송금 보낼 때</th></tr>' + CUR.map(function (c, i) {
+    return '<tr><td>' + c[1] + ' ' + (c[2] > 1 ? c[2] + ' ' : '') + c[0] + '</td><td>' + rate(BASE[i]) + '</td><td>' + rate(applied(BASE[i], c[4], 0, 0)) + '</td><td>' + rate(applied(BASE[i], c[6], 0, 2)) + '</td></tr>';
+  }).join('');
+}
+function useRates(d) {
+  var got = 0;
+  CUR.forEach(function (c, i) { var v = fromApi(d.rates, c); if (v > 0) { BASE[i] = v; got++; } });
+  if (!got) return;
+  live = true;
+  var t = new Date(d.time_last_update_unix * 1000).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
+  $('status').innerHTML = '기준 환율: 국제 환율 ' + t + ' 갱신(한국 시간, <a href="https://www.exchangerate-api.com" rel="nofollow">Rates By Exchange Rate API</a>). 은행 매매기준율과 조금 다를 수 있어요.';
+  fillPreset(); table(); calc();
+}
+(function init() {
+  $('cur').innerHTML = CUR.map(function (c, i) { return '<option value="' + i + '">' + c[1] + ' (' + c[0] + (c[2] > 1 ? ', ' + c[2] + ' 단위' : '') + ')</option>'; }).join('');
+  fillPreset(); table(); calc();
+  $('cur').addEventListener('change', function () { fillPreset(); calc(); });
+  $('kind').addEventListener('change', function () { $('spr').value = spreadOf(cur(), +$('kind').value); calc(); });
+  ['amt', 'dir', 'pref', 'base', 'spr'].forEach(function (id) { $(id).addEventListener('input', calc); $(id).addEventListener('change', calc); });
+  [].forEach.call(document.querySelectorAll('.chips button'), function (b) { b.addEventListener('click', function () { $('pref').value = b.dataset.p; calc(); }); });
+  // 하루 1회 갱신 자료라 3시간 동안은 브라우저에 저장된 값을 다시 씀(무료 API 이용 조건: 캐시 권장)
+  try { var s = JSON.parse(localStorage.getItem('fx-krw') || 'null'); if (s && Date.now() - s.at < 3 * 3600000) return useRates(s.d); } catch (e) {}
+  fetch('https://open.er-api.com/v6/latest/KRW').then(function (r) { return r.json(); }).then(function (d) {
+    if (d.result !== 'success') throw 0;
+    try { localStorage.setItem('fx-krw', JSON.stringify({ at: Date.now(), d: { rates: d.rates, time_last_update_unix: d.time_last_update_unix } })); } catch (e) {}
+    useRates(d);
+  }).catch(function () { $('status').textContent = '오늘 환율을 불러오지 못해 2026-12-07 21:02 하나은행 매매기준율로 계산합니다. 은행 앱의 매매기준율을 직접 넣어도 됩니다.'; });
+})();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
